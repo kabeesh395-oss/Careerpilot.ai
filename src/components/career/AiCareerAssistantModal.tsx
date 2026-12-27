@@ -83,9 +83,9 @@ Student Question: "${query}"
 
 Provide a concise, practical, high-impact career advice answer tailored specifically to this student's target role and skills. Use clean bullet points where helpful. Avoid generic fluff.`;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }]
           })
@@ -110,34 +110,11 @@ Provide a concise, practical, high-impact career advice answer tailored specific
         }
       }
     } catch (e) {
-      console.warn('Gemini API query fallback to contextual grounding:', e);
-    }
-
-    // High-fidelity grounded fallback
-    setTimeout(() => {
-      let reply = `Based on your profile aiming for **${targetRole}**, here is my tailored assessment:`;
-
-      if (query.toLowerCase().includes('learn next') || query.toLowerCase().includes('skill')) {
-        reply = `**Recommended Next Skill: Docker Multi-Stage Containerization & PyTorch ONNX Optimization**\n\n• **Why:** You already have strong Python and SQL foundations. The #1 missing competency for junior ${targetRole} candidates is packaging models into containerized microservices with sub-25ms response time.\n• **Milestone:** Build a multi-stage Dockerfile under 180MB serving an asynchronous endpoint.`;
-      } else if (query.toLowerCase().includes('project')) {
-        reply = `**Recommended Flagship Project: Containerized Asynchronous ML Inference Service**\n\n• **Stack:** Python 3.12, FastAPI, PyTorch, Docker, GitHub Actions\n• **Career Value:** Moving models from notebooks into tested, containerized production code will directly lift your profile into top 10% candidate screens.`;
-      } else if (query.toLowerCase().includes('resume')) {
-        reply = `**ATS Resume Advice:**\n\nRewrite project bullets using Google's **XYZ Formula** (*Accomplished [X], measured by [Y], by doing [Z]*).\n\n*Example:* "Architected an asynchronous ML inference microservice in FastAPI & Docker, reducing image size by 65% (to 175MB) and automating deployment validation via GitHub Actions."`;
-      } else {
-        reply = `To excel as a **${targetRole}**:\n\n1. **Focus on Production Readiness:** Transition from simple scripts to containerized services with unit tests.\n2. **DSA Consistency:** Complete 2 LeetCode medium problems on Trees/Graphs weekly.\n3. **Portfolio Polish:** Ensure your GitHub repositories feature architecture diagrams and live deployment URLs.`;
-      }
-
-      setMessages(prev => [
-        ...prev,
-        {
-          id: `ai_${Date.now()}`,
-          sender: 'assistant',
-          text: reply,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        }
-      ]);
+      const message = e instanceof Error ? e.message : 'AI request failed. Please retry.';
+      setMessages(prev => [...prev, { id: `ai_${Date.now()}`, sender: 'assistant', text: `Request failed: ${message}`, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
+    } finally {
       setIsTyping(false);
-    }, 600);
+    }
   };
 
   if (!isOpen) return null;
