@@ -1,0 +1,36 @@
+name: CareerPilot verification
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - name: Reject Gemini API keys in built client assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -R -E 'AIza[0-9A-Za-z_-]{20,}' dist android/app/src/main/assets/public/assets; then
+            echo "::error::A Google API key was found in public client assets."
+            exit 1
+          fi
+          echo "No Google API key pattern found in built or bundled client assets."
