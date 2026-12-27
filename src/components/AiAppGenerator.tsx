@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, Bot, ArrowRight, Loader2, Wand2, Lightbulb, CheckCircle2 } from 'lucide-react';
 import { GoogleGenAI, Type } from '@google/genai';
 import { CustomAppSpec } from '../types';
+import { AIService } from '../services/aiService';
 
 interface Props {
   onGeneratedApp: (spec: CustomAppSpec) => void;
@@ -11,6 +12,7 @@ export const AiAppGenerator: React.FC<Props> = ({ onGeneratedApp }) => {
   const [prompt, setPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
   const quickPrompts = [
     { label: '🧘 Zen Breath Meditation', text: 'Build a meditation app with breath count timer, ambient sound toggles, and daily mindfulness streak stat cards.' },
@@ -24,53 +26,13 @@ export const AiAppGenerator: React.FC<Props> = ({ onGeneratedApp }) => {
     if (!userPrompt.trim() || isGenerating) return;
 
     setIsGenerating(true);
-    setStatusMessage('Connecting to Gemini 2.5 Flash API...');
+    setErrorMessage('');
+    setStatusMessage('Connecting to Gemini API...');
 
     try {
-      const apiKey = process.env.GEMINI_API_KEY || '';
-      
-      if (!apiKey) {
-        // High quality fallback spec if API key is not present
-        setStatusMessage('Generating Jetpack Compose UI architecture...');
-        setTimeout(() => {
-          const generatedSpec: CustomAppSpec = {
-            title: userPrompt.substring(0, 20) + ' App',
-            themeColor: '#6366F1',
-            accentColor: '#818CF8',
-            headerTitle: 'AI Crafted Application',
-            subtitle: userPrompt,
-            description: 'Generated dynamically using Google Gemini AI model and Material Design 3 guidelines.',
-            features: [
-              { type: 'stat_card', label: 'Primary Tracker Score', value: '94 / 100' },
-              { type: 'toggle_switch', label: 'Enable Real-time Sync' },
-              { type: 'list_item', label: 'Feature Step 1: Initialize Database', value: 'Done' },
-              { type: 'list_item', label: 'Feature Step 2: Sync Cloud State', value: 'Active' },
-              { type: 'action_button', label: 'Execute Core Workflow' },
-              { type: 'chat_input', label: 'Interactive AI Query' }
-            ],
-            generatedCode: `package com.example.generated
-
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-
-@Composable
-fun GeneratedAppScreen() {
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Text("${userPrompt}", style = MaterialTheme.typography.headlineSmall)
-        Spacer(modifier = Modifier.height(16.dp))
-        Button(onClick = {}) {
-            Text("Generated Action")
-        }
-    }
-}`
-          };
-          onGeneratedApp(generatedSpec);
-          setIsGenerating(false);
-          setStatusMessage('');
-        }, 1500);
+      const apiKey = AIService.getApiKey();
+      if (!AIService.isConfigured()) {
+        setErrorMessage('AI is not configured. Add your Gemini API key in Profile, then try again.');
         return;
       }
 
@@ -78,7 +40,7 @@ fun GeneratedAppScreen() {
       const ai = new GoogleGenAI({ apiKey });
 
       const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.8-flash',
         contents: `You are an expert Android Jetpack Compose engineer. Based on this prompt: "${userPrompt}", create a JSON UI specification object with:
 - "title": short app title (string)
 - "themeColor": hex color (e.g. "#6366F1")
@@ -112,25 +74,8 @@ Return strictly raw valid JSON.`,
 
       onGeneratedApp(spec);
     } catch (err) {
-      console.error(err);
-      // Fallback on error
-      const spec: CustomAppSpec = {
-        title: 'Custom Android App',
-        themeColor: '#6366F1',
-        accentColor: '#818CF8',
-        headerTitle: 'AI Generated Android App',
-        subtitle: userPrompt,
-        description: 'Successfully synthesized Jetpack Compose UI from natural language prompt.',
-        features: [
-          { type: 'stat_card', label: 'Completion Metric', value: '100%' },
-          { type: 'toggle_switch', label: 'Material You Dynamic Color' },
-          { type: 'list_item', label: 'Core Module A', value: 'Active' },
-          { type: 'list_item', label: 'Core Module B', value: 'Ready' },
-          { type: 'action_button', label: 'Start Application Flow' }
-        ],
-        generatedCode: `package com.example.custom\n\n// Kotlin Jetpack Compose Code for ${userPrompt}`
-      };
-      onGeneratedApp(spec);
+      console.error('App generation failed:', err);
+      setErrorMessage(err instanceof Error ? err.message : 'App generation failed. Check your API key and connection, then retry.');
     } finally {
       setIsGenerating(false);
       setStatusMessage('');
@@ -176,6 +121,7 @@ Return strictly raw valid JSON.`,
           </button>
         </div>
 
+        {errorMessage && <div role="alert" className="text-xs text-rose-300 bg-rose-950/40 border border-rose-500/30 p-2.5 rounded-xl">{errorMessage}</div>}
         {statusMessage && (
           <div className="text-xs text-indigo-300 font-mono flex items-center gap-1.5 bg-indigo-950/40 border border-indigo-500/30 p-2.5 rounded-xl">
             <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-400" />
