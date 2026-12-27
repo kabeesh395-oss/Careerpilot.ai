@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { FileSearch, Sparkles, CheckCircle2, AlertCircle, HelpCircle, ArrowRight, RefreshCw, Copy, Check } from 'lucide-react';
 import { GoogleGenAI } from '@google/genai';
 import { SAMPLE_JOB_DESCRIPTIONS } from './careerConstants';
+import { AIService } from '../../services/aiService';
 
 interface JobDescriptionAnalyzerProps {
   userSkills: string[];
@@ -23,6 +24,7 @@ export const JobDescriptionAnalyzer: React.FC<JobDescriptionAnalyzerProps> = ({
   const [companyName, setCompanyName] = useState('');
   const [jobTitle, setJobTitle] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisError, setAnalysisError] = useState('');
   const [analysisResult, setAnalysisResult] = useState<{
     matchScore: number;
     strongMatches: string[];
@@ -36,11 +38,15 @@ export const JobDescriptionAnalyzer: React.FC<JobDescriptionAnalyzerProps> = ({
   const handleAnalyzeJD = async () => {
     if (!jobText.trim()) return;
     setIsAnalyzing(true);
+    setAnalysisError('');
+    setAnalysisResult(null);
 
     try {
-      const apiKey = process.env.GEMINI_API_KEY || '';
+      const apiKey = AIService.getApiKey();
+      if (!AIService.isConfigured()) throw new Error('AI is not configured. Add your Gemini API key in Profile.');
+      if (demoMode) throw new Error('Demo mode is enabled. Turn it off to run a real job description analysis.');
 
-      if (apiKey && !demoMode) {
+      {
         const ai = new GoogleGenAI({ apiKey });
         const prompt = `You are CareerPilot AI's Job Description Matcher.
 Candidate Skills: ${userSkills.join(', ')}
@@ -64,46 +70,17 @@ Provide JSON with:
 }`;
 
         const response = await ai.models.generateContent({
-          model: 'gemini-2.5-flash',
+          model: 'gemini-3.8-flash',
           contents: prompt,
           config: { responseMimeType: 'application/json' }
         });
 
         const parsed = JSON.parse(response.text || '{}');
         setAnalysisResult(parsed);
-      } else {
-        // High quality simulated deterministic analyzer
-        await new Promise(r => setTimeout(r, 700));
-
-        const lowerText = jobText.toLowerCase();
-        const detectedStrong = userSkills.filter(s => lowerText.includes(s.toLowerCase().split(' ')[0]));
-        const missing = ['Docker Containerization', 'Kubernetes Deployment', 'Vector Search (ChromaDB)', 'CI/CD Pipelines'].filter(
-          m => !userSkills.some(us => us.toLowerCase().includes(m.toLowerCase().split(' ')[0]))
-        );
-
-        const calculatedScore = Math.min(92, Math.max(62, 60 + detectedStrong.length * 6));
-
-        setAnalysisResult({
-          matchScore: calculatedScore,
-          strongMatches: detectedStrong.length ? detectedStrong : ['Python 3.x', 'Data Structures & Algorithms', 'SQL & Database Design'],
-          partialMatches: ['FastAPI REST Endpoints', 'Git Version Control'],
-          missingSkills: missing.slice(0, 3),
-          shouldIApply: calculatedScore >= 80 ? 'Recommended' : 'Apply with Prep',
-          recommendationReason: `Your profile covers fundamental programming and algorithmic logic. Adding a containerized Docker project bridges the remaining gap to secure an interview.`,
-          highPriorityKeywords: ['Python', 'Docker', 'FastAPI', 'PyTorch', 'Distributed Systems', 'CI/CD']
-        });
       }
     } catch (err) {
-      console.warn('JD Analyzer error fallback:', err);
-      setAnalysisResult({
-        matchScore: 78,
-        strongMatches: ['Python', 'SQL', 'FastAPI'],
-        partialMatches: ['PyTorch Model Training'],
-        missingSkills: ['Docker Containerization', 'CI/CD Pipelines'],
-        shouldIApply: 'Apply with Prep',
-        recommendationReason: 'Good baseline alignment. Complete the Docker project before the technical round.',
-        highPriorityKeywords: ['Python', 'Docker', 'FastAPI', 'System Design']
-      });
+      console.error('Job description analysis failed:', err);
+      setAnalysisError(err instanceof Error ? err.message : 'Analysis failed. Check your API key and connection, then retry.');
     } finally {
       setIsAnalyzing(false);
     }
