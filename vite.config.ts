@@ -6,10 +6,7 @@ import {defineConfig} from 'vite';
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
-    define: {
-      'process.env': process.env,
-    },
-    resolve: {
+resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },

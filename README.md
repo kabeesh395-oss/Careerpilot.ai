@@ -1,6 +1,6 @@
 # 🧭 CareerPilot AI — Neural Career Intelligence Platform
 
-CareerPilot AI is an enterprise-grade, serverless AI career guidance platform designed to help students and software engineers bridge the gap between their current skill stack and their target job roles. Powered directly by Google Gemini 1.5 Flash via native REST APIs, the platform operates completely client-side without requiring Python servers or `streamlit run`.
+CareerPilot AI is an enterprise-grade, serverless AI career guidance platform designed to help students and software engineers bridge the gap between their current skill stack and their target job roles. Powered by Google Gemini 3.8 Flash through the Gemini API. Each user must configure their own API key in the app; the public build does not embed a shared provider key. The app is client-side and does not require Python or `streamlit run`.
 
 ![Google Gemini](https://img.shields.io/badge/Google_Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
@@ -36,7 +36,7 @@ The application runs 100% client-side with zero Python server requirements:
             ▼                                     ▼
 ┌──────────────────────────────┐    ┌──────────────────────────────┐
 │     Client-Side Engine       │    │     Google AI Studio         │
-│  - Zero Python Server Needed │    │  - Gemini 1.5 Flash REST API │
+│  - Zero Python Server Needed │    │  - Gemini 3.8 Flash REST API │
 │  - No `streamlit run`        │    │  - Structured JSON Schemas   │
 │  - Local Data Storage        │    │  - Direct Client Ingestion   │
 │  - PWA / Mobile Optimized    │    │  - Dynamic Neural Analysis   │
@@ -45,7 +45,7 @@ The application runs 100% client-side with zero Python server requirements:
 
 ---
 
-## ⚙️ Quick Start (No Server / No Terminal Required)
+## AI key and privacy\n\nThe browser and Android WebView call Gemini directly with the key entered by that user. Keys are stored in local storage and remain accessible to the device/browser, so a public multi-user service should move provider calls behind an authenticated server before release. Do not put API keys in `.env`, Vite build variables, or committed Android assets.\n\n## ⚙️ Quick Start (No Server / No Terminal Required)
 
 ### 1. Run Locally
 Simply open `index.html` in any web browser (Chrome, Edge, Safari, Firefox). No installation or terminal commands needed.
