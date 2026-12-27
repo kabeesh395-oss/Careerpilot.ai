@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Bot, Send, User, Sparkles, Mic, Code, Lightbulb, Dumbbell } from 'lucide-react';
 import { GoogleGenAI } from '@google/genai';
+import { AIService } from '../../services/aiService';
 
 interface Message {
   id: string;
@@ -44,31 +45,17 @@ export const AiChatApp: React.FC = () => {
 
     try {
       // Call Google GenAI SDK
-      const apiKey = process.env.GEMINI_API_KEY || '';
-      if (!apiKey) {
-        // Fallback friendly AI response if key not available
-        setTimeout(() => {
-          setMessages(prev => [
-            ...prev,
-            {
-              id: (Date.now() + 1).toString(),
-              sender: 'gemini',
-              text: `Here is advice regarding "${query}":\n\nTo build robust Android applications with Jetpack Compose, ensure you manage state using ViewModel and MutableStateFlow, follow Material Design 3 guidelines, and keep UI components modular.`,
-              timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            }
-          ]);
-          setIsLoading(false);
-        }, 1200);
-        return;
-      }
+      const apiKey = AIService.getApiKey();
+      if (!AIService.isConfigured()) throw new Error('AI is not configured. Add your Gemini API key in Profile.');
 
       const ai = new GoogleGenAI({ apiKey });
       const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.8-flash',
         contents: query
       });
 
-      const replyText = response.text || 'I processed your request successfully.';
+      const replyText = response.text;
+      if (!replyText?.trim()) throw new Error('Gemini returned an empty response. Please retry.');
       setMessages(prev => [
         ...prev,
         {
@@ -79,15 +66,12 @@ export const AiChatApp: React.FC = () => {
         }
       ]);
     } catch (err) {
-      setMessages(prev => [
-        ...prev,
-        {
-          id: (Date.now() + 1).toString(),
-          sender: 'gemini',
-          text: `I've prepared a response for: "${query}". Jetpack Compose state management uses remember { mutableStateOf() } and StateFlows to keep UI reactive!`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        }
-      ]);
+      setMessages(prev => [...prev, {
+        id: (Date.now() + 1).toString(),
+        sender: 'gemini',
+        text: `Request failed: ${err instanceof Error ? err.message : 'Check your API key and connection, then retry.'}`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }]);
     } finally {
       setIsLoading(false);
     }
@@ -111,7 +95,7 @@ export const AiChatApp: React.FC = () => {
             <h1 className="text-sm font-bold text-amber-300 leading-tight flex items-center gap-1">
               Gemini AI <Sparkles className="w-3 h-3 text-amber-400" />
             </h1>
-            <p className="text-[10px] text-slate-400">gemini-2.5-flash</p>
+            <p className="text-[10px] text-slate-400">gemini-3.8-flash</p>
           </div>
         </div>
       </div>
