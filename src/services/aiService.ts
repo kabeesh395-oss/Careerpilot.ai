@@ -37,9 +37,7 @@ export interface InterviewEvaluationResponse {
 export const AIService = {
   getApiKey: (): string => {
     return (
-      localStorage.getItem('careerpilot_gemini_api_key') ||
-      (typeof process !== 'undefined' && process.env?.GEMINI_API_KEY) ||
-      ''
+      localStorage.getItem('careerpilot_gemini_api_key') || ''
     );
   },
 
@@ -137,13 +135,13 @@ export const AIService = {
 }`;
 
     // Try gemini-1.5-flash and gemini-2.5-flash
-    const models = ['gemini-1.5-flash', 'gemini-2.5-flash'];
+    const models = ['gemini-3.8-flash'];
     for (const model of models) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
         const response = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({
             contents: [{ parts: [{ text: JSON.stringify(inputPayload) }] }],
             systemInstruction: { parts: [{ text: systemInstruction }] },
@@ -207,14 +205,14 @@ export const AIService = {
 
     if (AIService.isConfigured()) {
       const prompt = `Generate 2 technical interview questions and 2 HR questions for a ${role} candidate. Return as STRICT JSON with "tech" and "hr" arrays of strings.`;
-      const models = ['gemini-2.5-flash', 'gemini-1.5-flash'];
+      const models = ['gemini-3.8-flash'];
 
       for (const model of models) {
         try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
           const response = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: { responseMimeType: 'application/json' }
