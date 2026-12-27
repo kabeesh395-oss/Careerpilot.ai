@@ -134,7 +134,7 @@ export const AIService = {
   "resume_bullets": ["Engineered a data dashboard using Python and SQL to visualize key metrics."]
 }`;
 
-    // Try gemini-1.5-flash and gemini-2.5-flash
+    // Use the current Gemini 3.8 Flash model.
     const models = ['gemini-3.8-flash'];
     for (const model of models) {
       try {
